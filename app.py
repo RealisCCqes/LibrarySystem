@@ -259,3 +259,39 @@ def show_records():
     # to_csv() without a file name gives back the CSV text, which the download button needs
     st.download_button("Download Records as CSV", records.to_csv(index=False).encode("utf-8"),
                        file_name="borrowing_records.csv", mime="text/csv")
+
+# ---------- MAIN ----------
+def main():
+    st.set_page_config(page_title="Library Borrowing System", page_icon="📚", layout="wide")
+    if "books" not in st.session_state:  # first run of this session: load the data once
+        st.session_state["books"], st.session_state["records"] = load_data()
+    save_and_refresh()  # recalculate statuses so overdue books are always up to date
+    st.title("📚 Library Borrowing System")
+    message = st.session_state.pop("success_message", None)  # message saved by show_result()
+    if message:
+        st.success(message)
+    if st.session_state.pop("reset_message", False):
+        st.success("Sample data has been restored.")
+    show_dashboard()
+    st.divider()
+    tabs = st.tabs(["Catalog", "Add Book", "Borrow", "Return", "Renew", "Records"], on_change="rerun", key="main_tabs")
+    with tabs[0]: show_catalog()
+    with tabs[1]: show_add_book()
+    with tabs[2]: show_borrow_book()
+    with tabs[3]: show_return_or_renew("return")
+    with tabs[4]: show_return_or_renew("renew")
+    with tabs[5]: show_records()
+    with st.sidebar:  # sidebar: info and the reset button
+        st.header("About")
+        st.write("Books can be borrowed for 7 days.")
+        st.divider()
+        st.subheader("Reset Data")
+        confirm = st.checkbox("Confirm")  # the button stays disabled until this is checked
+        if st.button("Reset Data", disabled=not confirm):
+            st.session_state["books"], st.session_state["records"] = create_sample_data()
+            save_and_refresh()
+            st.session_state["reset_message"] = True
+            st.rerun()
+
+if __name__ == "__main__":
+    main()
