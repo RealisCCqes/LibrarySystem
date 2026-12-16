@@ -73,3 +73,87 @@ def update_status():  # record status first, then book status
 def save_and_refresh():  # run this after every change to the data
     update_status()
     save_data()
+    
+# ---------- HELPERS: small functions used by the book actions and the screens ----------
+def next_id(df, column):  # the next free ID is the biggest ID + 1
+    return 1 if df.empty else int(df[column].max()) + 1
+
+def get_active_records():  # records that are still borrowed (not returned yet)
+    records = st.session_state["records"]
+    return records[records["status"].isin(["Borrowed", "Overdue"])]
+
+def find_active_record(book_id):  # returns (row index, error message); index is None on error
+    active = get_active_records()
+    active = active[active["book_id"] == book_id]
+    if len(active) == 0: return None, "This book is not currently borrowed."
+    if len(active) > 1: return None, "This book has more than one active borrowing record."
+    return active.index[0], ""
+
+def show_result(result):  # result is (success, message) from an action function below
+    success, message = result
+    if success:
+        st.session_state["success_message"] = message  # shown after the rerun
+        st.rerun()  # rerun so the dashboard numbers update right away
+    st.error(message)
+
+# ---------- BOOK ACTIONS: each one checks the input, changes the data, and returns (success, message) ----------
+def add_book(title, author):  # add a new book to the catalog
+    title, author = title.strip(), author.strip()
+    if title == "" or author == "": return False, "Please enter the book title and author."
+    books = st.session_state["books"]
+    duplicate = (books["title"].str.lower() == title.lower()) & (books["author"].str.lower() == author.lower())
+    if duplicate.any(): return False, "This book is already in the catalog."
+    new_book = pd.DataFrame([[next_id(books, "book_id"), title, author, "Available"]], columns=BOOK_COLUMNS)
+    st.session_state["books"] = pd.concat([books, new_book], ignore_index=True)
+    save_and_refresh()
+    return True, "Book added successfully."
+
+def borrow_book(book_id, borrower, borrow_date):  # create a new borrowing record
+    borrower = borrower.strip()
+    books = st.session_state["books"]
+    match = books[books["book_id"] == book_id]
+    if len(match) == 0: return False, "Please select a book."
+    book = match.iloc[0]
+    if book["status"] != "Available": return False, "This book is not available."
+    if len(borrower) < 2 or not any(letter.isalpha() for letter in borrower):
+        return False, "Please enter a valid borrower name."
+    if borrow_date > date.today(): return False, "The borrowing date cannot be in the future."
+    due_date = borrow_date + timedelta(days=LOAN_DAYS)
+    records = st.session_state["records"]
+    new_record = pd.DataFrame([[next_id(records, "record_id"), book_id, book["title"], borrower,
+                                str(borrow_date), str(due_date), "", "Borrowed"]], columns=RECORD_COLUMNS)
+    st.session_state["records"] = pd.concat([records, new_record], ignore_index=True)
+    save_and_refresh()
+    return True, "Book borrowed. Due date: " + due_date.strftime("%B %d, %Y")
+
+def return_book(book_id, return_date):  # close the active record and report if it was late
+    records = st.session_state["records"]
+    index, error = find_active_record(book_id)
+    if index is None: return False, error
+    try:
+        borrow_date = date.fromisoformat(str(records.loc[index, "borrow_date"]))
+        due_date = date.fromisoformat(str(records.loc[index, "due_date"]))
+    except ValueError:
+        return False, "The borrowing or due date is invalid."
+    if return_date > date.today(): return False, "The return date cannot be in the future."
+    if return_date < borrow_date: return False, "The return date cannot be before the borrowing date."
+    records.loc[index, ["return_date", "status"]] = [str(return_date), "Returned"]
+    save_and_refresh()
+    late_days = (return_date - due_date).days
+    if late_days > 0:
+        return True, "Book returned " + str(late_days) + " day(s) late."
+    return True, "Book returned on time."
+
+def renew_book(book_id):  # push the due date back by one loan period
+    records = st.session_state["records"]
+    index, error = find_active_record(book_id)
+    if index is None: return False, error
+    try:
+        due_date = date.fromisoformat(str(records.loc[index, "due_date"]))
+    except ValueError:
+        return False, "The due date is invalid."
+    due_date = max(due_date, date.today())  # overdue books are renewed from today
+    new_due_date = due_date + timedelta(days=LOAN_DAYS)
+    records.loc[index, "due_date"] = str(new_due_date)
+    save_and_refresh()
+    return True, "Book renewed. New due date: " + new_due_date.strftime("%B %d, %Y")
