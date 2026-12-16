@@ -157,3 +157,18 @@ def renew_book(book_id):  # push the due date back by one loan period
     records.loc[index, "due_date"] = str(new_due_date)
     save_and_refresh()
     return True, "Book renewed. New due date: " + new_due_date.strftime("%B %d, %Y")
+
+# ---------- DASHBOARD ----------
+def show_dashboard():
+    books = st.session_state["books"]
+    available = int((books["status"] == "Available").sum())
+    overdue = int((books["status"] == "Overdue").sum())
+    borrowed = len(books) - available  # includes overdue books
+    col1, col2, col3, col4 = st.columns(4)
+    col1.metric("Total Books", len(books))
+    col2.metric("Available Books", available)
+    col3.metric("Borrowed Books (including overdue)", borrowed)
+    col4.metric("Overdue Books", overdue)
+    st.subheader("Available vs. Borrowed Books")
+    chart_data = pd.DataFrame({"Status": ["Available", "Borrowed (includes overdue)"], "Books": [available, borrowed]})
+    st.bar_chart(chart_data, x="Status", y="Books")
