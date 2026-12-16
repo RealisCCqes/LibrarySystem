@@ -48,3 +48,28 @@ def load_data():  # read the CSV files; fall back to sample data if anything is 
     except (FileNotFoundError, ValueError, KeyError, pd.errors.EmptyDataError):
         st.info("Sample data has been loaded.")
         return create_sample_data()
+
+# ---------- STATUS ----------
+def update_status():  # record status first, then book status
+    books = st.session_state["books"]
+    records = st.session_state["records"]
+    # Step 1: check every active record against today's date.
+    for i in records.index:
+        if records.loc[i, "status"].strip() in ["Borrowed", "Overdue"]:
+            try:
+                due_date = date.fromisoformat(str(records.loc[i, "due_date"]))
+            except ValueError:
+                due_date = date.min  # bad date: treat it as overdue, never as available
+            records.loc[i, "status"] = "Overdue" if due_date < date.today() else "Borrowed"
+    # Step 2: set each book's status from its active records (Overdue wins).
+    for i in books.index:
+        status = "Available"
+        for j in records.index:
+            if records.loc[j, "book_id"] == books.loc[i, "book_id"] and records.loc[j, "status"] in ["Borrowed", "Overdue"]:
+                if status != "Overdue":
+                    status = records.loc[j, "status"]
+        books.loc[i, "status"] = status
+
+def save_and_refresh():  # run this after every change to the data
+    update_status()
+    save_data()
