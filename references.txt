@@ -1,0 +1,86 @@
+1.1 Related Concepts
+--------------------
+Library circulation. Circulation is the part of library work that
+covers lending materials to users, receiving them back, and keeping
+track of due dates. A circulation record normally contains the item,
+the borrower, the date borrowed, the due date, and the date returned.
+The Library Borrowing System follows this same structure in its
+"records" table.
+
+Integrated Library Systems (ILS). Existing solutions such as Koha
+and Evergreen are open-source integrated library systems that handle
+cataloging, circulation, and patron management for libraries of all
+sizes. They are feature-rich but can be too complex to install and
+maintain for a very small library. This project takes the core idea
+of circulation (catalog + borrowing records + availability) and
+implements it as a lightweight application.
+
+Ranganathan's Five Laws of Library Science. Ranganathan (1931) stated
+that books are for use, every reader has his or her book, every book
+its reader, save the time of the reader, and the library is a growing
+organism. The system supports these ideas by making availability easy
+to see (saving the reader's and librarian's time) and by allowing new
+books to be added at any time (a growing collection).
+
+Python and pandas. Python is a general-purpose programming language
+that is widely used for teaching because of its readable syntax.
+pandas provides the DataFrame, a table-like structure for storing and
+manipulating data (McKinney, 2010). In this project, two DataFrames
+(books and records) hold all catalog and transaction data and are
+saved to CSV files.
+
+Streamlit. Streamlit is an open-source Python framework for building
+interactive web applications using only Python. It provides widgets
+(text inputs, select boxes, date inputs, buttons, forms), display
+elements (st.metric, st.dataframe, st.bar_chart), layout tools
+(columns, tabs, sidebar), and st.session_state, which keeps values
+across script reruns (Streamlit Docs, n.d.). Because Streamlit
+reruns the script after each interaction, st.session_state is used
+here to keep the books and records data consistent between actions.
+
+Local context. In the Philippines, Republic Act No. 7743 (1994)
+provides for the establishment of congressional, city, municipal, and
+barangay libraries and reading centers. Many of these small libraries
+have limited resources, which supports the need for a simple, low-cost
+tool for tracking borrowed books.
+
+1.2 Existing Solutions Compared
+-------------------------------
+| Solution          | Strength                    | Limitation for small libraries |
+|-------------------|-----------------------------|--------------------------------|
+| Paper logbook     | Cheap, no computer needed   | Slow, error-prone, no totals   |
+| Spreadsheet       | Flexible, familiar          | No validation or auto status   |
+| Koha / Evergreen  | Complete, professional ILS  | Complex setup and maintenance  |
+| This project      | Simple, validated, automatic| No login, fines, or barcodes   |
+|                   | availability and overdue    |                                |
+
+1.3 References
+--------------
+(Use the citation style required by your instructor, e.g., APA 7th
+edition. Please re-check each link and add your own "date accessed"
+before submitting.)
+
+Koha Community. (n.d.). Koha Library Software Community. Retrieved
+    from https://koha-community.org
+
+McKinney, W. (2010). Data structures for statistical computing in
+    Python. In S. van der Walt & J. Millman (Eds.), Proceedings of
+    the 9th Python in Science Conference (pp. 56-61).
+    https://doi.org/10.25080/Majora-92bf1922-00a
+
+Ranganathan, S. R. (1931). The Five Laws of Library Science. Madras
+    Library Association.
+
+Republic Act No. 7743. (1994). An Act Providing for the
+    Establishment of Congressional, City and Municipal Libraries and
+    Barangay Reading Centers throughout the Philippines. Republic
+    of the Philippines.
+
+Streamlit Inc. (n.d.). Streamlit documentation. Retrieved from
+    https://docs.streamlit.io
+
+pandas Development Team. (n.d.). pandas documentation. Retrieved from
+    https://pandas.pydata.org/docs/
+
+Python Software Foundation. (n.d.). Python documentation (datetime
+    module). Retrieved from https://docs.python.org/3/
