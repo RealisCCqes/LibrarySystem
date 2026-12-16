@@ -1,0 +1,11 @@
+book_id,title,author,status
+1,Noli Me Tangere,Jose Rizal,Available
+2,El Filibusterismo,Jose Rizal,Available
+3,Python Crash Course,Eric Matthes,Borrowed
+4,Automate the Boring Stuff with Python,Al Sweigart,Available
+5,Clean Code,Robert C. Martin,Overdue
+6,The Pragmatic Programmer,Andrew Hunt and David Thomas,Available
+7,Introduction to Algorithms,Thomas H. Cormen,Available
+8,Data Science from Scratch,Joel Grus,Available
+9,Fluent Python,Luciano Ramalho,Borrowed
+10,Atomic Habits,James Clear,Available
