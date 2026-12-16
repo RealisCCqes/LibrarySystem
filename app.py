@@ -172,3 +172,90 @@ def show_dashboard():
     st.subheader("Available vs. Borrowed Books")
     chart_data = pd.DataFrame({"Status": ["Available", "Borrowed (includes overdue)"], "Books": [available, borrowed]})
     st.bar_chart(chart_data, x="Status", y="Books")
+
+# ---------- CATALOG TAB ----------
+def show_catalog():
+    st.subheader("Book Catalog")
+    search = st.text_input("Search title, author, or borrower").strip()
+    status_filter = st.selectbox("Filter by status", ["All", "Available", "Borrowed", "Overdue"])
+    books = st.session_state["books"].copy()  # copy so the extra columns below are not saved
+    active = get_active_records()
+    loan_columns = ["borrower", "borrow_date", "due_date"]
+    for column in loan_columns:
+        books[column] = ""
+    for i in books.index:  # who has each book right now?
+        for j in active.index:
+            if active.loc[j, "book_id"] == books.loc[i, "book_id"]:
+                books.loc[i, loan_columns] = active.loc[j, loan_columns].values
+    if status_filter != "All":
+        books = books[books["status"] == status_filter]
+    if search != "":  # the search matches the title, the author, or the borrower
+        in_title = books["title"].str.contains(search, case=False, regex=False)
+        in_author = books["author"].str.contains(search, case=False, regex=False)
+        in_borrower = books["borrower"].str.contains(search, case=False, regex=False)
+        books = books[in_title | in_author | in_borrower]
+    books = books.rename(columns={"book_id": "ID", "title": "Title", "author": "Author", "status": "Status",
+                                  "borrower": "Borrower", "borrow_date": "Borrowed On", "due_date": "Due Date"})
+    st.write(str(len(books)) + " book(s) found.")
+    st.dataframe(books, hide_index=True, use_container_width=True)
+
+# ---------- FORM TABS ----------
+def show_add_book():
+    st.subheader("Add a New Book")
+    with st.form("add_book_form"):  # a form sends all its inputs together when the button is clicked
+        title = st.text_input("Book title")
+        author = st.text_input("Author")
+        submitted = st.form_submit_button("Add Book")
+    if submitted:
+        show_result(add_book(title, author))
+
+def show_borrow_book():
+    st.subheader("Borrow a Book")
+    books = st.session_state["books"]
+    available = books[books["status"] == "Available"]
+    if available.empty:
+        st.info("There are no available books.")
+        return
+    options = {available.loc[i, "title"] + " - " + available.loc[i, "author"]: int(available.loc[i, "book_id"]) for i in available.index}
+    with st.form("borrow_book_form"):
+        choice = st.selectbox("Select a book", list(options.keys()))
+        borrower = st.text_input("Borrower name")
+        borrow_date = st.date_input("Borrowing date", value=date.today(), max_value=date.today())
+        st.caption("Books must be returned within 7 days.")
+        submitted = st.form_submit_button("Borrow Book")
+    if submitted:
+        show_result(borrow_book(options[choice], borrower, borrow_date))
+
+def show_return_or_renew(action):  # action is "return" or "renew"; the two tabs are almost the same
+    st.subheader("Return a Book" if action == "return" else "Renew a Borrowed Book")
+    active = get_active_records()
+    if active.empty:
+        st.info("There are no borrowed books." if action == "return" else "There are no borrowed books to renew.")
+        return
+    options = {active.loc[i, "title"] + " - " + active.loc[i, "borrower"] + " (Due: " + str(active.loc[i, "due_date"]) + ")":
+               int(active.loc[i, "book_id"]) for i in active.index}
+    with st.form(action + "_book_form"):
+        choice = st.selectbox("Select a borrowed book", list(options.keys()))
+        if action == "return":
+            return_date = st.date_input("Return date", value=date.today(), max_value=date.today())
+        submitted = st.form_submit_button("Return Book" if action == "return" else "Renew Book")
+    if submitted and action == "return":
+        show_result(return_book(options[choice], return_date))
+    elif submitted:
+        show_result(renew_book(options[choice]))
+
+# ---------- RECORDS TAB ----------
+def show_records():
+    st.subheader("Borrowing Records")
+    records = st.session_state["records"].copy()
+    choice = st.selectbox("Filter records", ["All", "Borrowed", "Overdue", "Returned"])
+    if choice != "All":
+        records = records[records["status"] == choice]
+    records = records.rename(columns={"record_id": "Record ID", "book_id": "Book ID", "title": "Title",
+                                      "borrower": "Borrower", "borrow_date": "Borrowed On", "due_date": "Due Date",
+                                      "return_date": "Returned On", "status": "Status"})
+    records = records.sort_values("Record ID", ascending=False)  # newest first
+    st.dataframe(records, hide_index=True, use_container_width=True)
+    # to_csv() without a file name gives back the CSV text, which the download button needs
+    st.download_button("Download Records as CSV", records.to_csv(index=False).encode("utf-8"),
+                       file_name="borrowing_records.csv", mime="text/csv")
